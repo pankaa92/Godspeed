@@ -63,7 +63,6 @@ export const RoutesAndEstimator: React.FC = () => {
         estimatedFare,
         summaryLabel,
         detailLine,
-        distanceLabel: '80 km / 8 Hours',
         whatsappMsg,
       };
     }
@@ -79,12 +78,10 @@ export const RoutesAndEstimator: React.FC = () => {
         estimatedFare,
         summaryLabel,
         detailLine,
-        distanceLabel: 'Airport Transfer',
         whatsappMsg,
       };
     }
 
-    // Outstation mode
     const oneWayKm = isCustomCity
       ? customDistanceKm
       : (selectedRoute?.oneWayKm ?? 230);
@@ -93,7 +90,6 @@ export const RoutesAndEstimator: React.FC = () => {
       : (selectedRoute?.routeTitle ?? 'Delhi to Agra');
 
     const billedKm = direction === 'round-trip' ? oneWayKm * 2 : oneWayKm;
-    // One-way drops typically carry a modest return-fuel factor (~15%) compared to flat per-km round trip
     const multiplier = direction === 'round-trip' ? 1 : 1.15;
     const rawEstimate = Math.round(
       billedKm * selectedCab.perKmRate * multiplier
@@ -105,7 +101,7 @@ export const RoutesAndEstimator: React.FC = () => {
     const summaryLabel = `${destName} · ${tripTypeText}`;
     const detailLine =
       direction === 'round-trip'
-        ? `Approx. ${billedKm.toLocaleString('en-IN')} km total distance @ ₹${selectedCab.perKmRate}/km*`
+        ? `Approx. ${billedKm.toLocaleString('en-IN')} km total @ ₹${selectedCab.perKmRate}/km*`
         : `Approx. ${oneWayKm.toLocaleString('en-IN')} km one-way drop estimate*`;
 
     const whatsappMsg = `Hello Godspeed Taxi Services, I would like a quote/booking for ${destName} (${tripTypeText}) in a ${selectedCab.name}. Estimated distance: ~${billedKm} km, Indicative Fare: ${formatINR(estimatedFare)}*. Please share final quote.`;
@@ -114,7 +110,6 @@ export const RoutesAndEstimator: React.FC = () => {
       estimatedFare,
       summaryLabel,
       detailLine,
-      distanceLabel: `~${billedKm.toLocaleString('en-IN')} km`,
       whatsappMsg,
     };
   }, [
@@ -128,11 +123,6 @@ export const RoutesAndEstimator: React.FC = () => {
     airportZoneId,
     localArea,
   ]);
-
-  const handleSelectPopularRoute = (routeId: string) => {
-    setTripMode('outstation');
-    setSelectedDestId(routeId);
-  };
 
   const handleCopySummary = async () => {
     const text = [
@@ -148,125 +138,123 @@ export const RoutesAndEstimator: React.FC = () => {
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 2400);
     } catch {
-      // Fallback ignored if clipboard permissions restricted
+      // Ignore clipboard failures
     }
   };
 
   return (
     <section
       id="routes"
-      className="border-b border-sky-100 bg-[#F4FAFF] py-14 sm:py-20"
+      className="border-b border-sky-100 bg-[#F4FAFF] py-10 sm:py-14"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-sm font-bold tracking-wide text-[#0369A1]">
-            Routes & Fare Estimator
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl [text-wrap:balance]">
-            Estimate your Delhi trip fare in seconds.
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-600">
-            Select your route, trip mode, and AC cab class to view an indicative
-            fare, then confirm directly with our Malviya Nagar desk by Call or
-            WhatsApp.
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold tracking-wide text-[#0369A1] sm:text-sm">
+              Routes & Fare Estimator
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl [text-wrap:balance]">
+              Pick a Delhi route & get an instant fare estimate.
+            </h2>
+          </div>
+          <p className="max-w-md text-xs text-slate-600 sm:text-sm">
+            Unified outstation route fares, Delhi local packages, and IGI
+            Airport transfers—confirm directly on Call or WhatsApp.
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* Left: Interactive Fare Calculator */}
-          <div className="rounded-2xl border border-sky-200/80 bg-white p-5 shadow-xs sm:p-8 lg:col-span-7">
-            {/* Mode Tabs */}
-            <div
-              role="tablist"
-              aria-label="Trip Mode"
-              className="grid grid-cols-1 gap-1.5 rounded-xl bg-sky-50 p-1.5 sm:grid-cols-3"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tripMode === 'outstation'}
-                onClick={() => setTripMode('outstation')}
-                className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
-                  tripMode === 'outstation'
-                    ? 'bg-[#0369A1] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
-                }`}
+        {/* Unified 2-Column Workspace: Left = Mode & Route Selector, Right = Cab Class & Live Quote */}
+        <div className="mt-6 grid grid-cols-1 items-stretch gap-6 rounded-2xl border border-sky-200/80 bg-white p-4 shadow-xs sm:p-6 lg:grid-cols-12">
+          {/* Left Column: Trip Mode + Destination / Package Controls */}
+          <div className="flex flex-col justify-between lg:col-span-7">
+            <div>
+              {/* Mode Tabs */}
+              <div
+                role="tablist"
+                aria-label="Trip Mode"
+                className="grid grid-cols-3 gap-1 rounded-xl bg-sky-50 p-1"
               >
-                <Route className="h-4 w-4 shrink-0" />
-                Outstation
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tripMode === 'outstation'}
+                  onClick={() => setTripMode('outstation')}
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+                    tripMode === 'outstation'
+                      ? 'bg-[#0369A1] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
+                  }`}
+                >
+                  <Route className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span>Outstation</span>
+                </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tripMode === 'local'}
-                onClick={() => setTripMode('local')}
-                className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
-                  tripMode === 'local'
-                    ? 'bg-[#0369A1] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4 shrink-0" />
-                Delhi Local (8Hr / 80 km)
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tripMode === 'local'}
+                  onClick={() => setTripMode('local')}
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+                    tripMode === 'local'
+                      ? 'bg-[#0369A1] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span className="truncate">8Hr / 80 km</span>
+                </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tripMode === 'airport'}
-                onClick={() => setTripMode('airport')}
-                className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-150 ${
-                  tripMode === 'airport'
-                    ? 'bg-[#0369A1] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
-                }`}
-              >
-                <Plane className="h-4 w-4 shrink-0" />
-                IGI Airport
-              </button>
-            </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tripMode === 'airport'}
+                  onClick={() => setTripMode('airport')}
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+                    tripMode === 'airport'
+                      ? 'bg-[#0369A1] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white/70 hover:text-slate-950'
+                  }`}
+                >
+                  <Plane className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span>IGI Airport</span>
+                </button>
+              </div>
 
-            {/* Mode-Specific Controls */}
-            {tripMode === 'outstation' && (
-              <div className="mt-6 space-y-5">
-                {/* Round Trip / One-Way Toggle */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-sm font-bold text-slate-900">
-                    Trip Type
-                  </span>
-                  <div className="inline-flex rounded-lg border border-sky-200 bg-sky-50 p-1">
-                    <button
-                      type="button"
-                      onClick={() => setDirection('round-trip')}
-                      className={`min-h-[38px] whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                        direction === 'round-trip'
-                          ? 'bg-white text-[#0369A1] shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      Round Trip
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDirection('one-way')}
-                      className={`min-h-[38px] whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                        direction === 'one-way'
-                          ? 'bg-white text-[#0369A1] shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      One-Way Drop
-                    </button>
+              {tripMode === 'outstation' && (
+                <div className="mt-4 space-y-4">
+                  {/* Header + Round Trip / One-Way Toggle */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 sm:text-sm">
+                      Popular Delhi Outstation Routes (Click to Estimate)
+                    </span>
+                    <div className="inline-flex rounded-lg border border-sky-200 bg-sky-50 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setDirection('round-trip')}
+                        className={`min-h-[34px] whitespace-nowrap rounded-md px-3 py-1 text-xs font-bold transition-colors ${
+                          direction === 'round-trip'
+                            ? 'bg-white text-[#0369A1] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Round Trip
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDirection('one-way')}
+                        className={`min-h-[34px] whitespace-nowrap rounded-md px-3 py-1 text-xs font-bold transition-colors ${
+                          direction === 'one-way'
+                            ? 'bg-white text-[#0369A1] shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        One-Way Drop
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Destination Buttons */}
-                <div>
-                  <span className="block text-sm font-bold text-slate-900">
-                    Select Destination from Delhi
-                  </span>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {/* Unified Route + Inline Fare Grid (no duplicate list!) */}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                     {POPULAR_ROUTES.map((route) => {
                       const active = selectedDestId === route.id;
                       return (
@@ -274,16 +262,29 @@ export const RoutesAndEstimator: React.FC = () => {
                           key={route.id}
                           type="button"
                           onClick={() => setSelectedDestId(route.id)}
-                          className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+                          className={`min-h-[60px] rounded-xl border px-3 py-2 text-left transition-colors duration-150 ${
                             active
                               ? 'border-[#0284C7] bg-sky-50 text-[#075985] ring-1 ring-[#0284C7]'
-                              : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/50'
+                              : 'border-slate-200 bg-white text-slate-800 hover:border-sky-300 hover:bg-sky-50/40'
                           }`}
                         >
-                          <span className="block truncate">{route.label}</span>
-                          <span className="mt-0.5 block text-[11px] font-medium tabular-nums text-slate-500">
-                            ~{route.oneWayKm} km one-way
-                          </span>
+                          <div className="flex items-baseline justify-between gap-1.5">
+                            <span className="truncate font-display text-sm font-bold text-slate-950">
+                              {route.label}
+                            </span>
+                            <span className="shrink-0 text-[11px] font-medium tabular-nums text-slate-500">
+                              ~{route.oneWayKm} km
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-600">
+                            {route.driveTime} ·{' '}
+                            <span className="font-bold text-[#0369A1]">
+                              Sedan {formatINR(route.sedanRoundEstimate)}*
+                            </span>
+                          </p>
+                          <p className="text-[11px] font-medium tabular-nums text-slate-500">
+                            SUV {formatINR(route.suvRoundEstimate)}* round-trip
+                          </p>
                         </button>
                       );
                     })}
@@ -291,147 +292,160 @@ export const RoutesAndEstimator: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedDestId('custom')}
-                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 sm:text-sm ${
+                      className={`min-h-[60px] rounded-xl border px-3 py-2 text-left transition-colors duration-150 ${
                         isCustomCity
                           ? 'border-[#0284C7] bg-sky-50 text-[#075985] ring-1 ring-[#0284C7]'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/50'
+                          : 'border-slate-200 bg-white text-slate-800 hover:border-sky-300 hover:bg-sky-50/40'
                       }`}
                     >
-                      <span className="block truncate">Custom City</span>
-                      <span className="mt-0.5 block text-[11px] font-medium tabular-nums text-slate-500">
-                        100–1200 km slider
-                      </span>
+                      <div className="flex items-baseline justify-between gap-1.5">
+                        <span className="truncate font-display text-sm font-bold text-slate-950">
+                          Custom City
+                        </span>
+                        <span className="shrink-0 text-[11px] font-semibold text-[#0369A1]">
+                          Slider
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-medium tabular-nums text-slate-600">
+                        100–1,200 km one-way
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Pan-India routes
+                      </p>
                     </button>
                   </div>
-                </div>
 
-                {/* Custom City Distance Slider */}
-                <div
-                  className={`rounded-xl border p-4 transition-colors ${
-                    isCustomCity
-                      ? 'border-sky-300 bg-sky-50/60'
-                      : 'border-slate-200 bg-slate-50/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <label
-                      htmlFor="custom-distance-slider"
-                      className="text-sm font-bold text-slate-900"
-                    >
-                      Custom One-Way Distance
-                    </label>
-                    <span className="font-display text-base font-extrabold tabular-nums text-[#0369A1]">
-                      {isCustomCity
-                        ? customDistanceKm
-                        : (selectedRoute?.oneWayKm ?? customDistanceKm)}{' '}
-                      km
-                    </span>
-                  </div>
-                  <input
-                    id="custom-distance-slider"
-                    type="range"
-                    min={100}
-                    max={1200}
-                    step={10}
-                    value={
+                  {/* Custom City Distance Slider */}
+                  <div
+                    className={`rounded-xl border px-4 py-3 transition-colors ${
                       isCustomCity
-                        ? customDistanceKm
-                        : (selectedRoute?.oneWayKm ?? customDistanceKm)
-                    }
-                    onChange={(e) => {
-                      setSelectedDestId('custom');
-                      setCustomDistanceKm(Number(e.target.value));
-                    }}
-                    className="godspeed-slider mt-3 w-full"
-                  />
-                  <div className="mt-1.5 flex justify-between text-xs font-medium tabular-nums text-slate-500">
-                    <span>100 km</span>
-                    <span>650 km</span>
-                    <span>1,200 km</span>
+                        ? 'border-sky-300 bg-sky-50/60'
+                        : 'border-slate-200 bg-slate-50/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <label
+                        htmlFor="custom-distance-slider"
+                        className="text-xs font-bold text-slate-900 sm:text-sm"
+                      >
+                        Custom One-Way Distance
+                      </label>
+                      <span className="font-display text-sm font-extrabold tabular-nums text-[#0369A1] sm:text-base">
+                        {isCustomCity
+                          ? customDistanceKm
+                          : (selectedRoute?.oneWayKm ?? customDistanceKm)}{' '}
+                        km
+                      </span>
+                    </div>
+                    <input
+                      id="custom-distance-slider"
+                      type="range"
+                      min={100}
+                      max={1200}
+                      step={10}
+                      value={
+                        isCustomCity
+                          ? customDistanceKm
+                          : (selectedRoute?.oneWayKm ?? customDistanceKm)
+                      }
+                      onChange={(e) => {
+                        setSelectedDestId('custom');
+                        setCustomDistanceKm(Number(e.target.value));
+                      }}
+                      className="godspeed-slider mt-2 w-full"
+                    />
+                    <div className="mt-1 flex justify-between text-[11px] font-medium tabular-nums text-slate-500">
+                      <span>100 km</span>
+                      <span>650 km</span>
+                      <span>1,200 km</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {tripMode === 'local' && (
-              <div className="mt-6 rounded-xl border border-sky-200 bg-sky-50/50 p-4">
-                <label
-                  htmlFor="local-pickup-area"
-                  className="block text-sm font-bold text-slate-900"
-                >
-                  Delhi NCR Pickup Zone (8 Hours / 80 km Package)
-                </label>
-                <select
-                  id="local-pickup-area"
-                  value={localArea}
-                  onChange={(e) => setLocalArea(e.target.value)}
-                  className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
-                >
-                  {LOCAL_AREAS.map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-2 text-xs text-slate-600">
-                  Great for full-day Delhi sightseeing, business meetings, and
-                  multi-stop shopping. Extra hours/km charged per actuals.*
-                </p>
-              </div>
-            )}
-
-            {tripMode === 'airport' && (
-              <div className="mt-6 grid grid-cols-1 gap-4 rounded-xl border border-sky-200 bg-sky-50/50 p-4 sm:grid-cols-2">
-                <div>
+              {tripMode === 'local' && (
+                <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/50 p-4">
                   <label
-                    htmlFor="airport-terminal"
+                    htmlFor="local-pickup-area"
                     className="block text-sm font-bold text-slate-900"
                   >
-                    IGI Terminal
+                    Delhi NCR Pickup Zone (8 Hours / 80 km Package)
                   </label>
                   <select
-                    id="airport-terminal"
-                    value={airportTerminal}
-                    onChange={(e) => setAirportTerminal(e.target.value)}
-                    className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                    id="local-pickup-area"
+                    value={localArea}
+                    onChange={(e) => setLocalArea(e.target.value)}
+                    className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
                   >
-                    {AIRPORT_TERMINALS.map((term) => (
-                      <option key={term} value={term}>
-                        {term}
+                    {LOCAL_AREAS.map((area) => (
+                      <option key={area} value={area}>
+                        {area}
                       </option>
                     ))}
                   </select>
+                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+                    Ideal for full-day Delhi sightseeing, business meetings, and
+                    shopping stops. Extra hours or kilometers billed at actuals.*
+                  </p>
                 </div>
+              )}
 
-                <div>
-                  <label
-                    htmlFor="airport-zone"
-                    className="block text-sm font-bold text-slate-900"
-                  >
-                    Pickup / Drop Zone
-                  </label>
-                  <select
-                    id="airport-zone"
-                    value={airportZoneId}
-                    onChange={(e) => setAirportZoneId(e.target.value)}
-                    className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
-                  >
-                    {AIRPORT_ZONES.map((zone) => (
-                      <option key={zone.id} value={zone.id}>
-                        {zone.label}
-                      </option>
-                    ))}
-                  </select>
+              {tripMode === 'airport' && (
+                <div className="mt-4 grid grid-cols-1 gap-3.5 rounded-xl border border-sky-200 bg-sky-50/50 p-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="airport-terminal"
+                      className="block text-sm font-bold text-slate-900"
+                    >
+                      IGI Terminal
+                    </label>
+                    <select
+                      id="airport-terminal"
+                      value={airportTerminal}
+                      onChange={(e) => setAirportTerminal(e.target.value)}
+                      className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                    >
+                      {AIRPORT_TERMINALS.map((term) => (
+                        <option key={term} value={term}>
+                          {term}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="airport-zone"
+                      className="block text-sm font-bold text-slate-900"
+                    >
+                      Pickup / Drop Zone
+                    </label>
+                    <select
+                      id="airport-zone"
+                      value={airportZoneId}
+                      onChange={(e) => setAirportZoneId(e.target.value)}
+                      className="mt-2 min-h-[44px] w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#0284C7] focus:outline-none"
+                    >
+                      {AIRPORT_ZONES.map((zone) => (
+                        <option key={zone.id} value={zone.id}>
+                          {zone.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          </div>
 
+          {/* Right Column: Cab Class Selector + Live Fare Summary */}
+          <div className="flex flex-col justify-between gap-4 lg:col-span-5">
             {/* Cab Class Selector */}
-            <div className="mt-6">
-              <span className="block text-sm font-bold text-slate-900">
+            <div>
+              <span className="block text-xs font-bold text-slate-900 sm:text-sm">
                 Choose Cab Class
               </span>
-              <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 {FLEET_VEHICLES.map((cab) => {
                   const isSelected = cab.id === selectedCabId;
                   return (
@@ -439,7 +453,7 @@ export const RoutesAndEstimator: React.FC = () => {
                       key={cab.id}
                       type="button"
                       onClick={() => setSelectedCabId(cab.id)}
-                      className={`flex min-h-[76px] flex-col justify-between rounded-xl border p-3 text-left transition-colors duration-150 ${
+                      className={`flex min-h-[62px] flex-col justify-between rounded-xl border px-3 py-2 text-left transition-colors duration-150 ${
                         isSelected
                           ? 'border-[#0284C7] bg-sky-50 text-[#075985] ring-1 ring-[#0284C7]'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-sky-300'
@@ -448,8 +462,11 @@ export const RoutesAndEstimator: React.FC = () => {
                       <span className="text-xs font-bold leading-snug sm:text-sm">
                         {cab.shortName}
                       </span>
-                      <span className="mt-2 block text-xs font-extrabold tabular-nums text-[#0369A1]">
-                        ₹{cab.perKmRate}/km*
+                      <span className="mt-1 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                        <span>{cab.seats}</span>
+                        <span className="font-extrabold tabular-nums text-[#0369A1]">
+                          ₹{cab.perKmRate}/km*
+                        </span>
                       </span>
                     </button>
                   );
@@ -458,40 +475,42 @@ export const RoutesAndEstimator: React.FC = () => {
             </div>
 
             {/* Live Fare Summary Card */}
-            <div className="mt-6 rounded-xl bg-gradient-to-br from-[#075985] via-[#0369A1] to-[#0284C7] p-5 text-white sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold tracking-wide text-[#FACC15]">
-                    Estimated Trip Summary
-                  </p>
-                  <p className="mt-1 font-display text-lg font-bold text-white">
-                    {calculation.summaryLabel}
-                  </p>
-                  <p className="mt-0.5 text-sm text-sky-100">
-                    {selectedCab.name} · {selectedCab.seats}
-                  </p>
+            <div className="flex flex-1 flex-col justify-between rounded-xl bg-gradient-to-br from-[#075985] via-[#0369A1] to-[#0284C7] p-5 text-white">
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold tracking-wide text-[#FACC15]">
+                      Estimated Trip Summary
+                    </p>
+                    <p className="mt-1 font-display text-base font-bold text-white sm:text-lg">
+                      {calculation.summaryLabel}
+                    </p>
+                    <p className="mt-0.5 text-xs text-sky-100">
+                      {selectedCab.name} · {selectedCab.seats}
+                    </p>
+                  </div>
+
+                  <div className="text-left sm:text-right">
+                    <p className="text-[11px] font-medium text-sky-100">
+                      Indicative Fare
+                    </p>
+                    <p className="font-display text-3xl font-extrabold tabular-nums text-[#FACC15]">
+                      {formatINR(calculation.estimatedFare)}*
+                    </p>
+                  </div>
                 </div>
 
-                <div className="text-left sm:text-right">
-                  <p className="text-xs font-medium text-sky-100">
-                    Indicative Estimate
-                  </p>
-                  <p className="font-display text-3xl font-extrabold tabular-nums text-[#FACC15] sm:text-4xl">
-                    {formatINR(calculation.estimatedFare)}*
-                  </p>
-                </div>
+                <p className="mt-3 border-t border-white/15 pt-2.5 text-xs leading-relaxed text-sky-100">
+                  {calculation.detailLine} Tolls, state border taxes, parking,
+                  and driver night allowance (if applicable) are billed extra at
+                  actuals.
+                </p>
               </div>
 
-              <p className="mt-3 border-t border-white/15 pt-3 text-xs leading-relaxed text-sky-100">
-                {calculation.detailLine} Tolls, state border taxes, parking,
-                and driver night allowance (if applicable) are billed extra at
-                actuals.
-              </p>
-
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <a
                   href={PHONE_TEL}
-                  className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#FACC15] px-4 py-2.5 text-sm font-bold tabular-nums text-[#0F172A] transition-colors duration-150 hover:bg-[#EAB308]"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#FACC15] px-3.5 py-2 text-sm font-bold tabular-nums text-[#0F172A] transition-colors duration-150 hover:bg-[#EAB308]"
                 >
                   <Phone className="h-4 w-4 shrink-0" />
                   Call {PHONE_DISPLAY}
@@ -501,7 +520,7 @@ export const RoutesAndEstimator: React.FC = () => {
                   href={buildWhatsAppLink(calculation.whatsappMsg)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-emerald-500"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-emerald-500"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0" />
                   Book on WhatsApp
@@ -510,7 +529,7 @@ export const RoutesAndEstimator: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20"
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-white/20"
                 >
                   {copiedSummary ? (
                     <>
@@ -526,74 +545,6 @@ export const RoutesAndEstimator: React.FC = () => {
                 </button>
               </div>
             </div>
-          </div>
-
-          {/* Right: Popular Delhi Outstation Routes */}
-          <div className="rounded-2xl border border-sky-200/80 bg-white p-5 shadow-xs sm:p-8 lg:col-span-5">
-            <div className="flex items-baseline justify-between gap-4 border-b border-sky-100 pb-4">
-              <div>
-                <h3 className="font-display text-xl font-extrabold text-slate-950">
-                  Popular Delhi Outstation Routes
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Click any route to load into the fare estimator
-                </p>
-              </div>
-              <span className="shrink-0 text-xs font-semibold text-[#0369A1]">
-                Round Trip*
-              </span>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {POPULAR_ROUTES.map((route) => {
-                const isSelected =
-                  tripMode === 'outstation' && selectedDestId === route.id;
-                return (
-                  <button
-                    key={route.id}
-                    type="button"
-                    onClick={() => handleSelectPopularRoute(route.id)}
-                    className={`group flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors ${
-                      isSelected
-                        ? 'bg-sky-50/70 px-2.5 -mx-2.5 rounded-lg'
-                        : 'hover:bg-sky-50/40 px-2.5 -mx-2.5 rounded-lg'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-slate-900 group-hover:text-[#0369A1] sm:text-base">
-                        {route.label}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        <span className="tabular-nums">~{route.oneWayKm} km</span>
-                        {' · '}
-                        {route.driveTime}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 text-right tabular-nums">
-                      <p className="text-xs font-bold text-slate-900 sm:text-sm">
-                        Sedan {formatINR(route.sedanRoundEstimate)}*
-                      </p>
-                      <p className="mt-0.5 text-xs font-semibold text-[#0369A1]">
-                        SUV {formatINR(route.suvRoundEstimate)}*
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="mt-4 border-t border-sky-100 pt-4 text-xs leading-relaxed text-slate-500">
-              *Indicative round-trip estimates from Delhi. One-way drops and
-              multi-day Himachal/Uttarakhand packages available on request at{' '}
-              <a
-                href={PHONE_TEL}
-                className="font-bold tabular-nums text-[#0369A1] underline"
-              >
-                {PHONE_DISPLAY}
-              </a>
-              .
-            </p>
           </div>
         </div>
       </div>
